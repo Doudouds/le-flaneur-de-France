@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "LesPierresDeFrance"
 include(":app")
+include(":shared")

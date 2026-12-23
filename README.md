@@ -21,6 +21,18 @@ par plusieurs monuments ouvre un choix avec leurs adresses et références.
 La fermeture d’une fiche annule également sa recherche d’image en cours ;
 les imports conservent la source de chaque texte lors de la fusion de doublons.
 
+## Organisation du dépôt
+
+| Dossier | Responsabilité |
+|---|---|
+| [app](app/) | Application Android existante, interface Compose, Room, MapLibre et localisation |
+| [shared](shared/) | Module Kotlin Multiplatform utilisé par Android et destiné à iOS |
+| [data](data/) et [tools](tools/) | Sources et fabrication du catalogue national |
+| [docs](docs/) | Architecture et rapports de vérification |
+
+Le [guide multiplateforme](docs/MULTIPLATFORM.md) décrit les cibles, les tests
+et la compilation du framework sur Mac. L’application iPhone reste à créer.
+
 ## Démarrer
 
 Pour installer directement la V1 sur un téléphone ARM 64 bits :
@@ -266,7 +278,7 @@ puis s’arrête ; quitter l’application annule également la demande.
 ```powershell
 python -m unittest discover -s tools -p "test_*.py" -v
 python tools/benchmark_dataset.py
-.\gradlew.bat :app:testDebugUnitTest :app:lintDebug
+.\gradlew.bat :shared:jvmTest :app:testDebugUnitTest :app:lintDebug
 $env:ANDROID_SERIAL="emulator-5554"
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
