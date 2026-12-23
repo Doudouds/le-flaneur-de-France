@@ -1,16 +1,59 @@
+import java.security.MessageDigest
+
 plugins {
     kotlin("multiplatform")
+    id("com.android.library")
+    id("com.google.devtools.ksp")
+    id("androidx.room")
+}
+
+val catalogue = rootProject.file("app/src/main/assets/monuments.db")
+val generatedCatalogue = layout.buildDirectory.dir("generated/catalogue")
+val generateCatalogueName by tasks.registering {
+    inputs.file(catalogue)
+    outputs.dir(generatedCatalogue)
+    doLast {
+        check(catalogue.isFile && catalogue.inputStream().use { stream ->
+            val header=ByteArray(16)
+            stream.read(header)==16 && header.toString(Charsets.US_ASCII)=="SQLite format 3\u0000"
+        }) { "Catalogue SQLite absent ou non extrait de Git LFS. Exécuter git lfs pull avant de compiler." }
+        val digest = MessageDigest.getInstance("SHA-256")
+        catalogue.inputStream().use { stream ->
+            val buffer = ByteArray(65536)
+            var count = stream.read(buffer)
+            while (count > 0) { digest.update(buffer, 0, count); count = stream.read(buffer) }
+        }
+        val revision = digest.digest().take(8).joinToString("") { "%02x".format(it) }
+        val source = generatedCatalogue.get().file("fr/pierresdefrance/data/CatalogueName.kt").asFile
+        source.parentFile.mkdirs()
+        source.writeText("""package fr.pierresdefrance.data
+
+internal const val CATALOGUE_NAME = "monuments-$revision.db"
+""")
+    }
 }
 
 kotlin {
-    // Android consumes the JVM artifact. Keep commonMain independent of Android APIs.
+    sourceSets.commonMain.get().kotlin.srcDir(generateCatalogueName)
+    androidTarget {
+        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
     jvm()
+    sourceSets.androidMain.get().kotlin.srcDir("src/androidJvm/kotlin")
+    sourceSets.jvmMain.get().kotlin.srcDir("src/androidJvm/kotlin")
     iosArm64()
     iosSimulatorArm64()
     iosX64()
 
     sourceSets.commonMain.dependencies {
-        implementation("androidx.room:room-common:2.8.4")
+        api("androidx.room:room-runtime:2.8.4")
+        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    }
+    sourceSets.iosMain.dependencies {
+        implementation("androidx.sqlite:sqlite-bundled:2.6.2")
+    }
+    sourceSets.jvmTest.dependencies {
+        implementation("androidx.sqlite:sqlite-bundled:2.6.2")
     }
 
     sourceSets.commonTest.dependencies {
@@ -23,4 +66,29 @@ kotlin {
             isStatic = true
         }
     }
+}
+
+android {
+    namespace = "fr.pierresdefrance.shared"
+    compileSdk = 36
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    defaultConfig { minSdk = 26 }
+}
+
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    for (target in listOf("Android", "Jvm", "IosArm64", "IosSimulatorArm64", "IosX64")) {
+        add("ksp$target", "androidx.room:room-compiler:2.8.4")
+    }
+}
+
+tasks.named<Test>("jvmTest") {
+    inputs.file(catalogue)
+    systemProperty("catalogue", catalogue.absolutePath)
 }

@@ -25,8 +25,8 @@ les imports conservent la source de chaque texte lors de la fusion de doublons.
 
 | Dossier | Responsabilité |
 |---|---|
-| [app](app/) | Application Android existante, interface Compose, Room, MapLibre et localisation |
-| [shared](shared/) | Module Kotlin Multiplatform utilisé par Android et destiné à iOS |
+| [app](app/) | Application Android existante, interface Compose, MapLibre et localisation |
+| [shared](shared/) | Module Kotlin Multiplatform avec Room, recherche et calculs géographiques |
 | [data](data/) et [tools](tools/) | Sources et fabrication du catalogue national |
 | [docs](docs/) | Architecture et rapports de vérification |
 
@@ -195,8 +195,9 @@ après vérification du rapport. La table `source_rows` aide à examiner les ano
 
 La base comporte `monuments` (fiches complètes), `monument_list` (projection légère),
 `monument_fts` (FTS4), `map_cells` (agrégats), `metadata` et `source_rows` (audit).
-Room valide le schéma de `monuments` à la première ouverture ; les tables dérivées
-sont produites par Python et testées sur SQLite Android. Elles ne sont pas éditées
+Room valide le schéma de `monuments` à la première ouverture. Les tables dérivées
+sont produites par Python et testées sur SQLite Android et sur JVM avec le pilote
+SQLite embarqué destiné à iOS. Elles ne sont pas éditées
 sur le téléphone. Les futures données personnelles devront être dans une base
 séparée, reliées à `reference`, pour survivre aux remplacements du catalogue.
 

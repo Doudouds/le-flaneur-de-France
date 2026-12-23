@@ -1,10 +1,7 @@
-import java.security.MessageDigest
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("kotlin-kapt")
 }
 android {
     namespace = "fr.pierresdefrance"
@@ -15,24 +12,11 @@ android {
         targetSdk = 36
         versionCode = 6
         versionName = "0.3.3"
-        val catalogue = file("src/main/assets/monuments.db")
-        check(catalogue.isFile && catalogue.inputStream().use { stream ->
-            val header=ByteArray(16)
-            stream.read(header)==16 && header.toString(Charsets.US_ASCII)=="SQLite format 3\u0000"
-        }) { "Catalogue SQLite absent ou non extrait de Git LFS. Exécuter git lfs pull avant de compiler." }
-        val digest = MessageDigest.getInstance("SHA-256")
-        if (catalogue.exists()) catalogue.inputStream().use { stream ->
-            val buffer = ByteArray(65536)
-            var count = stream.read(buffer)
-            while (count > 0) { digest.update(buffer, 0, count); count = stream.read(buffer) }
-        }
-        val revision = digest.digest().take(8).joinToString("") { "%02x".format(it) }
-        buildConfigField("String", "DATASET_REVISION", "\"$revision\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true }
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = false } }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
@@ -47,9 +31,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
-    implementation("androidx.room:room-runtime:2.8.4")
-    implementation("androidx.room:room-ktx:2.8.4")
-    kapt("androidx.room:room-compiler:2.8.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.maplibre.gl:android-sdk-opengl:13.6.0")
@@ -63,4 +44,3 @@ dependencies {
     androidTestImplementation(platform("androidx.compose:compose-bom:2026.06.00"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
-kapt { arguments { arg("room.schemaLocation", "$projectDir/schemas") } }

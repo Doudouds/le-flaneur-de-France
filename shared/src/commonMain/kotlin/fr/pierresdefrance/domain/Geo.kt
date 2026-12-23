@@ -37,6 +37,9 @@ object Geo {
         return (((p.longitude+180)/360*n).toInt().coerceIn(0,n.toInt()-1)) to
             (((1-asinh(tan(lat))/PI)/2*n).toInt().coerceIn(0,n.toInt()-1))
     }
-    fun chooseRadius(count: (Double)->Int): Double = radii.firstOrNull { count(it)>=10 } ?: radii.last()
+    inline fun chooseRadius(count: (Double) -> Int): Double {
+        for (radius in radii) if (count(radius) >= 10) return radius
+        return radii.last()
+    }
     fun reuseNearby(previous: Position,current: Position,ageMillis: Long)=ageMillis<120_000 && distance(previous,current)<.25
 }

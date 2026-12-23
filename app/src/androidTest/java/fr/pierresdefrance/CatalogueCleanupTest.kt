@@ -3,6 +3,7 @@ package fr.pierresdefrance
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import fr.pierresdefrance.data.MonumentDatabase
+import fr.pierresdefrance.data.open
 import org.junit.Assert.*
 import org.junit.Test
 

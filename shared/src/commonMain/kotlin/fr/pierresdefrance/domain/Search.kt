@@ -21,7 +21,7 @@ object Search {
 
     fun catalogue(text: String, offset: Int = 0): CatalogueQuery {
         val normalized = normalize(text)
-        val projection = "SELECT m.id,m.name,m.commune,m.department,m.visualLevel"
+        val projection = "SELECT m.id,m.name,m.commune,m.department,m.visualLevel AS level,NULL AS distance"
         val page = "LIMIT $PAGE_SIZE OFFSET ?"
         if (normalized.isEmpty()) return CatalogueQuery(
             "$projection FROM monument_list m ORDER BY m.searchName,m.id $page",

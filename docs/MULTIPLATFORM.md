@@ -1,25 +1,42 @@
 # Partage du code Android et iOS
 
 Le module Gradle `:app` conserve son nom, son identifiant Android et son catalogue.
-Il dépend de la variante JVM de `:shared`. Les sources communes utilisent les
-annotations multiplateformes de Room, sans dépendre du SDK Android ni de Java.
+Il dépend de la variante Android de `:shared`. Room 2.8.4 et KSP génèrent les DAO
+pour Android, les tests JVM, les simulateurs iOS et les iPhone. Le schéma versionné
+se trouve dans [shared/schemas](../shared/schemas/).
 
-- [commonMain](../shared/src/commonMain/kotlin/fr/pierresdefrance/domain/) contient le code portable.
-- [commonTest](../shared/src/commonTest/kotlin/fr/pierresdefrance/domain/) contient les tests exécutables sur JVM et sur simulateur iOS.
+- [commonMain](../shared/src/commonMain/kotlin/fr/pierresdefrance/) contient le code portable.
+- [commonTest](../shared/src/commonTest/kotlin/fr/pierresdefrance/) contient les tests exécutables sur JVM et sur simulateur iOS.
 
 ## Répartition des responsabilités
 
 | Fonction | Code commun | Intégration par plateforme |
 |---|---|---|
-| Catalogue | Fiche Room, lignes de liste, choix sur carte, images et descriptions | Android ouvre la base et exécute les requêtes |
+| Catalogue | Base Room, DAO, requêtes de liste, fiches, carte et proximité | Copie et ouverture du fichier SQLite |
 | Recherche | Normalisation, préfixes FTS, ordre de pertinence, pages de 50 | Décomposition Unicode NFKD par Java sur JVM et Foundation sur iOS |
-| Proximité | Distances, rayon adaptatif, tri par distance puis identifiant, 200 résultats maximum | Android lit les coordonnées et horodate le cache |
+| Proximité | Distances, rayon adaptatif, tri par distance puis identifiant, 200 résultats maximum et cache monotone | Position fournie par la plateforme |
 | Découverte | Filtrage par région et exclusion du tirage précédent | Android charge les sélections et les textes |
 | Adresses | Contrat de recherche, seuil de saisie, priorité aux communes et dédoublonnage | Android interroge le service IGN et lit le JSON |
 
-Pour réutiliser `Search.catalogue` sur iOS, exécuter la requête SQLite avec
-ses paramètres liés dans l’ordre fourni. Vérifier la disponibilité du moteur
-FTS utilisé par le catalogue avant de comparer les résultats sur les deux plateformes.
+## Catalogue embarqué
+
+La tâche `:shared:generateCatalogueName` contrôle l’en-tête SQLite du fichier
+`app/src/main/assets/monuments.db` et génère le nom de la copie locale à partir
+des huit premiers octets de son SHA-256. Les deux plateformes utilisent cette
+même révision. Après un changement de catalogue, reconstruire le framework et
+embarquer le fichier correspondant.
+
+- Android conserve `createFromAsset`, le pilote système et le nettoyage des anciennes
+  révisions après ouverture. Le nom sur disque reste compatible avec la version 0.3.3.
+- Sur iOS, ajouter le fichier `monuments.db` aux **Copy Bundle Resources** de la
+  cible Xcode. Appeler `openIosCatalogue()` une fois par session et conserver la base
+  pour construire `MonumentRepository`. Fermer cette base à la fin de son utilisation.
+  Une copie temporaire est renommée dans le cache de l’application. Le catalogue est
+  reproductible si iOS purge le cache. L’ouverture vérifie le comptage et la recherche
+  FTS4 avant de retirer les anciennes révisions.
+- Le [test JVM](../shared/src/jvmTest/kotlin/fr/pierresdefrance/data/CatalogueTest.kt)
+  utilise une copie temporaire du catalogue et le pilote SQLite embarqué, comme iOS.
+  Il vérifie notamment les projections des tables dérivées que Room ne gère pas.
 
 ## Vérifier sous Windows
 
@@ -75,9 +92,9 @@ sh gradlew :shared:linkDebugFrameworkIosArm64
 Le résultat se trouve dans `shared/build/bin/iosArm64/debugFramework/FlaneurShared.framework`.
 Il s’agit d’une bibliothèque statique. Elle ne contient ni écran ni application installable.
 
-## Étape suivante
+## Validation sur Mac
 
-Valider les tests sur le Mac avant de créer le projet Xcode. Pour le premier écran,
-comparer la recherche et la lecture d’une fiche sur les deux plateformes avec le même
-`monuments.db`. Prévoir une copie initiale et une mise à jour de la base sur iOS,
-car le chargement Room par `createFromAsset` est propre à Android.
+Après la compilation native, créer la cible Xcode et ajouter le catalogue.
+Contrôler le premier démarrage puis la réouverture hors ligne, la recherche
+`PA00088801`, la fiche de la tour Eiffel et les résultats de proximité.
+Vérifier également le remplacement du catalogue lors d’un changement de révision.
