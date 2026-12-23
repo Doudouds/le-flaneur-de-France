@@ -1,14 +1,25 @@
 # Partage du code Android et iOS
 
 Le module Gradle `:app` conserve son nom, son identifiant Android et son catalogue.
-Il dépend de la variante JVM de `:shared`. Le code commun ne dépend ni du SDK Android
-ni de Java. Une seule implémentation de `Position`, `Bounds` et `Geo` fournit les
-distances, les emprises, les tuiles et les règles de proximité.
+Il dépend de la variante JVM de `:shared`. Les sources communes utilisent les
+annotations multiplateformes de Room, sans dépendre du SDK Android ni de Java.
 
 - [commonMain](../shared/src/commonMain/kotlin/fr/pierresdefrance/domain/) contient le code portable.
 - [commonTest](../shared/src/commonTest/kotlin/fr/pierresdefrance/domain/) contient les tests exécutables sur JVM et sur simulateur iOS.
-- La normalisation Unicode de `Search` reste dans Android avec les accès aux données,
-  la localisation, la carte et les écrans.
+
+## Répartition des responsabilités
+
+| Fonction | Code commun | Intégration par plateforme |
+|---|---|---|
+| Catalogue | Fiche Room, lignes de liste, choix sur carte, images et descriptions | Android ouvre la base et exécute les requêtes |
+| Recherche | Normalisation, préfixes FTS, ordre de pertinence, pages de 50 | Décomposition Unicode NFKD par Java sur JVM et Foundation sur iOS |
+| Proximité | Distances, rayon adaptatif, tri par distance puis identifiant, 200 résultats maximum | Android lit les coordonnées et horodate le cache |
+| Découverte | Filtrage par région et exclusion du tirage précédent | Android charge les sélections et les textes |
+| Adresses | Contrat de recherche, seuil de saisie, priorité aux communes et dédoublonnage | Android interroge le service IGN et lit le JSON |
+
+Pour réutiliser `Search.catalogue` sur iOS, exécuter la requête SQLite avec
+ses paramètres liés dans l’ordre fourni. Vérifier la disponibilité du moteur
+FTS utilisé par le catalogue avant de comparer les résultats sur les deux plateformes.
 
 ## Vérifier sous Windows
 
@@ -21,6 +32,9 @@ avec le SDK Android 36 et un JDK 17 ou 21.
 
 Le test JVM ne valide pas les binaires Apple. Pour les tests sur un téléphone Android
 connecté, lancer aussi `.\gradlew.bat :app:connectedDebugAndroidTest`.
+Sur le Pixel 10 virtuel sous Windows, utiliser au moins 4 Go de RAM et le GPU
+matériel (`-memory 4096 -gpu host`). Le rendu logiciel SwiftShader masque
+les chiffres des compteurs MapLibre dans le test de la carte nationale.
 
 ## Compiler sur Mac
 

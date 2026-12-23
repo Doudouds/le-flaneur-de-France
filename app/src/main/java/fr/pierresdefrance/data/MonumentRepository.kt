@@ -1,17 +1,10 @@
 package fr.pierresdefrance.data
 
-import androidx.sqlite.db.SimpleSQLiteQuery
 import fr.pierresdefrance.domain.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.os.SystemClock
 import kotlin.math.*
-
-data class MonumentMapItem(val id: Long,val latitude: Double,val longitude: Double,val importance: Int,val count: Int=1,val visualLevel: Int=1)
-data class MonumentRow(val id: Long,val name: String,val commune: String,val department: String,val level: Int,val distance: Double?=null)
-data class Nearby(val origin: Position,val radius: Double,val count: Int,val rows: List<MonumentRow>,val computedAt: Long=SystemClock.elapsedRealtime())
-data class MapResult(val bounds: Bounds,val level: Int,val aggregated: Boolean,val items: List<MonumentMapItem>)
-data class MapChoice(val id: Long,val name: String,val commune: String,val address: String,val reference: String)
 
 class MonumentRepository(val database: MonumentDatabase) {
     private var mapCache: MapResult?=null
@@ -59,38 +52,31 @@ class MonumentRepository(val database: MonumentDatabase) {
         MapResult(padded,level,aggregate,points).also { mapCache=it }
     }
     suspend fun search(text: String,offset: Int=0): List<MonumentRow> = withContext(Dispatchers.IO) {
-        val match=Search.match(text); val normalized=Search.normalize(text)
-        val projection="m.id,m.name,m.commune,m.department,m.visualLevel"
-        val (sql,args)=if(match.isBlank()) {
-            "SELECT $projection FROM monument_list m ORDER BY m.searchName,m.id LIMIT 50 OFFSET ?" to arrayOf<Any>(offset)
-        } else {
-            // FTS restricts candidates before this small relevance sort; no full-table wildcard scan.
-            "SELECT $projection FROM monument_fts f JOIN monument_list m ON m.id=f.docid WHERE monument_fts MATCH ? ORDER BY CASE WHEN m.searchName=? THEN 0 WHEN m.searchName GLOB ? THEN 1 ELSE 2 END,m.globalScore DESC,m.searchName,m.id LIMIT 50 OFFSET ?" to
-                arrayOf<Any>(match,normalized,"$normalized*",offset)
-        }
-        database.query(sql,args).use { c -> buildList {
+        val query = Search.catalogue(text, offset)
+        database.query(query.sql, query.arguments.toTypedArray()).use { c -> buildList {
             while(c.moveToNext()) add(MonumentRow(c.getLong(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4)))
         } }
     }
-    private fun candidates(origin: Position,radius: Double): List<Pair<Long,Double>> {
+    private fun candidates(origin: Position,radius: Double): NearbyFilter {
         val (where,args)=boxWhere(Geo.bounds(origin,radius))
-        return database.query("SELECT id,latitude,longitude FROM monuments WHERE $where",args).use { c -> buildList {
+        return database.query("SELECT id,latitude,longitude FROM monuments WHERE $where",args).use { c ->
+            val filter = NearbyFilter(origin, radius)
             while(c.moveToNext()) {
-                val d=Geo.distance(origin,Position(c.getDouble(1),c.getDouble(2)))
-                if(d<=radius) add(c.getLong(0) to d)
+                filter.consider(c.getLong(0), Position(c.getDouble(1), c.getDouble(2)))
             }
-        } }
+            filter
+        }
     }
     suspend fun nearby(origin: Position,force: Boolean=false): Nearby=withContext(Dispatchers.IO) {
         nearbyCache?.takeIf { !force && Geo.reuseNearby(it.origin,origin,SystemClock.elapsedRealtime()-it.computedAt) }?.let { return@withContext it }
-        var selected=emptyList<Pair<Long,Double>>()
-        val radius=Geo.chooseRadius { r -> candidates(origin,r).also { selected=it }.size }
-        val sorted=selected.sortedWith(compareBy<Pair<Long,Double>> { it.second }.thenBy { it.first }).take(200)
+        lateinit var selected: NearbyFilter
+        val radius = Geo.chooseRadius { r -> candidates(origin, r).also { selected = it }.count }
+        val sorted = selected.closest()
         val byId=if(sorted.isEmpty()) emptyMap() else database.query(
             "SELECT id,name,commune,department,visualLevel FROM monument_list WHERE id IN (${sorted.joinToString(",") { "?" }})",
             sorted.map { it.first }.toTypedArray()).use { c -> buildMap {
                 while(c.moveToNext()) put(c.getLong(0),MonumentRow(c.getLong(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4)))
             } }
-        Nearby(origin,radius,selected.size,sorted.mapNotNull { (id,d) -> byId[id]?.copy(distance=d) }).also { nearbyCache=it }
+        Nearby(origin,radius,selected.count,sorted.mapNotNull { (id,d) -> byId[id]?.copy(distance=d) },SystemClock.elapsedRealtime()).also { nearbyCache=it }
     }
 }

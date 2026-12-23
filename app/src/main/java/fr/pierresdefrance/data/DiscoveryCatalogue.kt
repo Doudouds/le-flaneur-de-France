@@ -1,13 +1,12 @@
 package fr.pierresdefrance.data
 
 import android.content.res.AssetManager
+import fr.pierresdefrance.domain.drawCandidates
 import java.text.Collator
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-
-data class DiscoveryRegion(val code: String, val name: String)
 
 internal class DiscoveryCatalogue(private val assets: AssetManager, private val dao: MonumentDao) {
     private val selection by lazy {
@@ -28,9 +27,7 @@ internal class DiscoveryCatalogue(private val assets: AssetManager, private val 
     }
 
     suspend fun draw(regionCode: String?, previous: String?): MonumentDetail? = withContext(Dispatchers.IO) {
-        val references = if (regionCode == null) selection.regions.values.flatten()
-        else selection.regions.entries.firstOrNull { it.key.code == regionCode }?.value.orEmpty()
-        for (reference in references.filterNot { it == previous }.shuffled()) {
+        for (reference in drawCandidates(selection.regions, regionCode, previous)) {
             val monument = dao.detailByReference(reference) ?: continue
             val description = selection.descriptions.optJSONObject(reference) ?: return@withContext monument
             return@withContext monument.copy(description = description.getString("text"),

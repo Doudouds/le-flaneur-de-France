@@ -154,7 +154,7 @@ fun DiscoveryApp(vm: DiscoveryViewModel) {
             if(state.detailLoading) Box(Modifier.fillMaxWidth().height(180.dp),contentAlignment=Alignment.Center) { CircularProgressIndicator() }
             else state.detail?.let { m ->
                 MonumentSheet(m,state.image) {
-                    if(m.latitude!=null && m.longitude!=null) { vm.focus(Position(m.latitude,m.longitude)); tab=Tab.MAP; vm.dismiss() }
+                    m.positionOrNull()?.let { vm.focus(it); tab=Tab.MAP; vm.dismiss() }
                 }
             } ?: Text("Cette notice est indisponible.",Modifier.padding(24.dp))
         }
@@ -212,9 +212,7 @@ private fun DrawScreen(
                 Box(Modifier.weight(1f)) {
                     key(monument.reference) {
                         MonumentSheet(monument,state.image) {
-                            if (monument.latitude!=null && monument.longitude!=null) {
-                                onMap(Position(monument.latitude,monument.longitude))
-                            }
+                            monument.positionOrNull()?.let(onMap)
                         }
                     }
                 }
@@ -370,4 +368,3 @@ private fun open(context: Context,url: String,chooser: Boolean=false) {
     } catch(_: ActivityNotFoundException) { Toast.makeText(context,"Aucune application compatible n’est installée.",Toast.LENGTH_LONG).show() }
       catch(_: SecurityException) { Toast.makeText(context,"Ce lien n’a pas pu être ouvert.",Toast.LENGTH_LONG).show() }
 }
-

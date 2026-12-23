@@ -11,11 +11,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-data class WikipediaDescription(val text: String,val title: String,val url: String,val revision: Long) {
-    val source: String get()="Wikipédia — « $title » — contributeurs, CC BY-SA 4.0"+
-        if(revision>0) " — version $revision" else ""
-}
-
 /** Only follows an existing catalogue association; a local description is always available. */
 class WikipediaDescriptions(context: Context) {
     private val cache=context.getSharedPreferences("wikipedia-descriptions-v1",Context.MODE_PRIVATE)

@@ -145,8 +145,8 @@ fun MapScreen(state: DiscoveryState,vm: DiscoveryViewModel,active: Boolean) {
             FeatureCollection.fromFeatures(arrayOf(Feature.fromGeometry(Point.fromLngLat(p.longitude,p.latitude)))))
     }
     LaunchedEffect(style,state.selectedId,state.detail) {
-        val m=state.detail
-        style?.getSourceAs<GeoJsonSource>("selection")?.setGeoJson(if(m?.latitude==null || m.longitude==null) emptyFeatures else
+        val m=state.detail?.positionOrNull()
+        style?.getSourceAs<GeoJsonSource>("selection")?.setGeoJson(if(m==null) emptyFeatures else
             FeatureCollection.fromFeatures(arrayOf(Feature.fromGeometry(Point.fromLngLat(m.longitude,m.latitude)))))
     }
     LaunchedEffect(style,state.focusSerial) {
@@ -178,5 +178,3 @@ private fun installLayers(style: Style) {
 }
 
 private const val BASE_STYLE="""{"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"maxzoom":19,"attribution":"© OpenStreetMap contributors"}},"layers":[{"id":"paper","type":"background","paint":{"background-color":"#F2F0EA"}},{"id":"base","type":"raster","source":"osm","paint":{"raster-saturation":-0.8,"raster-opacity":0.85}}]}"""
-
-

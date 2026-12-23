@@ -61,7 +61,8 @@ class CatalogueTest {
         Assert.assertTrue(eiffel.globalScore>=80)
         Assert.assertTrue(eiffel.notoriety>0)
         Assert.assertTrue(eiffel.scoreEvidence.contains("national-v2"))
-        val eiffelBounds=Bounds(eiffel.latitude!!-.003,eiffel.longitude!!-.003,eiffel.latitude+.003,eiffel.longitude+.003)
+        val point = requireNotNull(eiffel.positionOrNull())
+        val eiffelBounds=Bounds(point.latitude-.003,point.longitude-.003,point.latitude+.003,point.longitude+.003)
         Assert.assertEquals(3,repo.map(eiffelBounds,16.0).items.single { it.id==eiffel.id }.visualLevel)
         for(ref in listOf("PA00113040","PA00087398")) {
             val row=repo.search(ref).single()

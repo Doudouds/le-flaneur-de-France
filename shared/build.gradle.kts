@@ -9,6 +9,10 @@ kotlin {
     iosSimulatorArm64()
     iosX64()
 
+    sourceSets.commonMain.dependencies {
+        implementation("androidx.room:room-common:2.8.4")
+    }
+
     sourceSets.commonTest.dependencies {
         implementation(kotlin("test"))
     }

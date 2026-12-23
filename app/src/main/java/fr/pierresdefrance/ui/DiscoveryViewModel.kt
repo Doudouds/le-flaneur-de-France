@@ -64,7 +64,7 @@ class DiscoveryViewModel @JvmOverloads constructor(application: Application,priv
         try {
             val total=repository.total(); val rows=repository.search("")
             mutable.update { it.copy(loading=false,total=total,rows=it.nearby?.rows ?: rows,
-                hasMore=it.nearby==null && rows.size==50) }
+                hasMore=it.nearby==null && rows.size==Search.PAGE_SIZE) }
         } catch(e: Exception) { mutable.update { it.copy(loading=false,fatal=true,message="Le catalogue local n’a pas pu être ouvert. Réessayez après avoir relancé l’application.") } }
     } }
     fun viewport(bounds: Bounds,zoom: Double) {
@@ -85,7 +85,7 @@ class DiscoveryViewModel @JvmOverloads constructor(application: Application,priv
                 val nearby=mutable.value.nearby
                 val rows=if(query.isBlank() && nearby!=null) nearby.rows else repository.search(query)
                 ensureActive(); offset=rows.size
-                mutable.update { it.copy(rows=rows,searching=false,hasMore=(query.isNotBlank() || nearby==null) && rows.size==50) }
+                mutable.update { it.copy(rows=rows,searching=false,hasMore=(query.isNotBlank() || nearby==null) && rows.size==Search.PAGE_SIZE) }
             } catch(e: CancellationException) { throw e }
             catch(e: Exception) { mutable.update { it.copy(searching=false,message="La recherche n’a pas abouti.") } }
         }
@@ -97,7 +97,7 @@ class DiscoveryViewModel @JvmOverloads constructor(application: Application,priv
         searchJob=viewModelScope.launch {
             try {
                 val rows=repository.search(query,next); ensureActive(); offset=next+rows.size
-                mutable.update { it.copy(rows=it.rows+rows,searching=false,hasMore=rows.size==50) }
+                mutable.update { it.copy(rows=it.rows+rows,searching=false,hasMore=rows.size==Search.PAGE_SIZE) }
             } catch(e: CancellationException) { throw e }
             catch(e: Exception) { mutable.update { it.copy(searching=false,message="Chargement interrompu. Réessayez.") } }
         }
@@ -226,8 +226,8 @@ class DiscoveryViewModel @JvmOverloads constructor(application: Application,priv
     fun focus(position: Position,zoom: Double=15.5) { mutable.update { it.copy(focus=position,focusZoom=zoom,focusSerial=it.focusSerial+1) } }
     fun editAddress(query: String) {
         addressJob?.cancel()
-        mutable.update { it.copy(addressQuery=query.take(200),addressResults=emptyList(),addressSearching=false,addressMessage=null) }
-        if(query.trim().length>=3) scheduleAddressSearch(350)
+        mutable.update { it.copy(addressQuery=query.take(AddressSuggestions.MAX_LENGTH),addressResults=emptyList(),addressSearching=false,addressMessage=null) }
+        if(AddressSuggestions.canSearch(query)) scheduleAddressSearch(350)
     }
     fun searchAddress() {
         if(mutable.value.addressSearching) return
@@ -235,7 +235,7 @@ class DiscoveryViewModel @JvmOverloads constructor(application: Application,priv
     }
     private fun scheduleAddressSearch(debounceMillis: Long) {
         val query=mutable.value.addressQuery.trim()
-        if(query.length<3) {
+        if(!AddressSuggestions.canSearch(query)) {
             mutable.update { it.copy(addressMessage="Saisissez au moins 3 caractères (ajoutez le département pour un nom court).") }; return
         }
         addressJob?.cancel()

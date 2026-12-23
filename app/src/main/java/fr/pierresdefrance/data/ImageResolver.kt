@@ -11,7 +11,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-data class HeritageImage(val url: String,val page: String,val author: String,val license: String,val licenseUrl: String)
 const val HERITAGE_USER_AGENT="LesPierresDeFrance/0.3 (Android; heritage reference lookup)"
 
 /** Adaptation of the Flâneur's Commons resolver: exact reference, explicit rights, no name fallback. */
