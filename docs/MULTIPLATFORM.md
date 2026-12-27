@@ -16,7 +16,28 @@ se trouve dans [shared/schemas](../shared/schemas/).
 | Recherche | Normalisation, préfixes FTS, ordre de pertinence, pages de 50 | Décomposition Unicode NFKD par Java sur JVM et Foundation sur iOS |
 | Proximité | Distances, rayon adaptatif, tri par distance puis identifiant, 200 résultats maximum et cache monotone | Position fournie par la plateforme |
 | Découverte | Filtrage par région et exclusion du tirage précédent | Android charge les sélections et les textes |
-| Adresses | Contrat de recherche, seuil de saisie, priorité aux communes et dédoublonnage | Android interroge le service IGN et lit le JSON |
+| Adresses | Requêtes IGN, lecture du JSON, priorité aux communes et dédoublonnage | L’écran temporise la saisie |
+| Wikipédia | Sélection de l’article, introduction, attribution et repli hors ligne | Cache local des textes |
+| Commons | Recherche par référence, vérification des droits, miniature et crédit | Cache local des métadonnées et affichage avec Coil sur Android |
+
+## Services réseau
+
+Créer une instance de [HeritageServices](../shared/src/commonMain/kotlin/fr/pierresdefrance/data/HeritageServices.kt)
+avec `androidServices(context)` ou `iosServices()`. Les trois services partagent
+un client Ktor avec un délai maximal de 12 secondes par requête. Android utilise
+OkHttp et iOS utilise Darwin. Annuler les tâches à la fermeture de l’écran
+et appeler `close()` quand le propriétaire de l’instance est détruit.
+
+Les réponses IGN ne sont pas enregistrées. Android réutilise les préférences
+`commons-metadata-v1` et `wikipedia-descriptions-v1`. Sur iOS, les clés de
+`NSUserDefaults` sont préfixées par ces mêmes noms. Après sept jours, une
+introduction Wikipédia est rafraîchie. Si le réseau échoue, le dernier texte
+reste disponible et une nouvelle tentative est possible cinq minutes plus tard.
+Les résultats Commons sont conservés sept jours, les erreurs une heure.
+
+Les [tests réseau communs](../shared/src/commonTest/kotlin/fr/pierresdefrance/data/HeritageServicesTest.kt)
+simulent les réponses avec le moteur de test Ktor. Ils vérifient les paramètres,
+les droits, les délais de cache et les pannes sans dépendre des serveurs publics.
 
 ## Catalogue embarqué
 

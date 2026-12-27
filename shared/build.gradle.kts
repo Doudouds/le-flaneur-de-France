@@ -45,11 +45,19 @@ kotlin {
     iosSimulatorArm64()
     iosX64()
 
+    val ktor = "3.3.1"
+    sourceSets.androidMain.dependencies {
+        implementation("io.ktor:ktor-client-okhttp:$ktor")
+    }
     sourceSets.commonMain.dependencies {
+        implementation("io.ktor:ktor-client-core:$ktor")
+        implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+        implementation("com.mohamedrejeb.ksoup:ksoup-entities:0.5.0")
         api("androidx.room:room-runtime:2.8.4")
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     }
     sourceSets.iosMain.dependencies {
+        implementation("io.ktor:ktor-client-darwin:$ktor")
         implementation("androidx.sqlite:sqlite-bundled:2.6.2")
     }
     sourceSets.jvmTest.dependencies {
@@ -58,6 +66,8 @@ kotlin {
 
     sourceSets.commonTest.dependencies {
         implementation(kotlin("test"))
+        implementation("io.ktor:ktor-client-mock:$ktor")
+        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     }
 
     targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget>().configureEach {

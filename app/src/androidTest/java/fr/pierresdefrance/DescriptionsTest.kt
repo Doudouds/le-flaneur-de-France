@@ -2,7 +2,6 @@ package fr.pierresdefrance
 
 import androidx.test.core.app.ApplicationProvider
 import fr.pierresdefrance.data.*
-import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -19,7 +18,7 @@ class DescriptionsTest {
         } finally { db.close() }
     }
     @Test fun wikipediaParserAcceptsArticleButRejectsMissingAndDisambiguation() {
-        fun result(page: String)=WikipediaDescriptions.parse(JSONObject("""{"query":{"pages":[$page]}}"""))
+        fun result(page: String)=WikipediaDescriptions.parse("""{"query":{"pages":[$page]}}""")
         val article="""{"ns":0,"title":"Désert de Retz","extract":"Un jardin à Chambourcy.","fullurl":"https://fr.wikipedia.org/wiki/Désert_de_Retz","lastrevid":123} """
         val description=result(article)!!
         assertEquals("Un jardin à Chambourcy.",description.text)

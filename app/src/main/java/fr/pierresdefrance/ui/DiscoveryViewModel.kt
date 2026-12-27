@@ -42,11 +42,13 @@ data class MonumentDrawState(
     val error: String? = null,
 )
 
-class DiscoveryViewModel @JvmOverloads constructor(application: Application,private val addresses: AddressSearch=IgnAddressSearch()): AndroidViewModel(application) {
+class DiscoveryViewModel @JvmOverloads constructor(application: Application,addresses: AddressSearch? = null): AndroidViewModel(application) {
     private val db=MonumentDatabase.open(application)
     private val repository=MonumentRepository(db)
-    private val images=ImageResolver(application)
-    private val wikipedia=WikipediaDescriptions(application)
+    private val services = androidServices(application)
+    private val addresses = addresses ?: services.addresses
+    private val images = services.images
+    private val wikipedia = services.wikipedia
     private val location=LocationProvider(application)
     private val discovery=DiscoveryCatalogue(application.assets, db.monuments())
     private val regionLocator=RegionLocator(application.assets)
@@ -297,5 +299,8 @@ class DiscoveryViewModel @JvmOverloads constructor(application: Application,priv
     }
     fun stopLocation() { locationJob?.cancel() }
     fun message(text: String?) { mutable.update { it.copy(message=text) } }
-    override fun onCleared() { db.close() }
+    override fun onCleared() {
+        services.close()
+        db.close()
+    }
 }
