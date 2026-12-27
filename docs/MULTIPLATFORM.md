@@ -18,7 +18,21 @@ se trouve dans [shared/schemas](../shared/schemas/).
 | Découverte | Filtrage par région et exclusion du tirage précédent | Android charge les sélections et les textes |
 | Adresses | Requêtes IGN, lecture du JSON, priorité aux communes et dédoublonnage | L’écran temporise la saisie |
 | Wikipédia | Sélection de l’article, introduction, attribution et repli hors ligne | Cache local des textes |
-| Commons | Recherche par référence, vérification des droits, miniature et crédit | Cache local des métadonnées et affichage avec Coil sur Android |
+| Commons | Recherche par référence, vérification des droits, miniature Coil et crédit | Cache local des métadonnées et moteur réseau |
+
+## Interface Compose Multiplatform
+
+Les [composants communs](../shared/src/commonMain/kotlin/fr/pierresdefrance/ui/)
+reçoivent les données de `DiscoveryState` et les actions à exécuter. Ils ne dépendent
+pas de `DiscoveryViewModel`. La barre de navigation indique l’onglet choisi à son hôte.
+Le thème `HeritageTheme` sélectionne les couleurs selon le mode clair ou sombre du système.
+
+- `MonumentList` affiche le catalogue et reçoit les actions de recherche, de sélection et de pagination.
+- `MonumentSheets` affiche les choix à une même position et la fiche détaillée.
+  `DrawScreen` réutilise la même fiche `MonumentSheet` pour le tirage par région.
+- `AddressSearchBox` reçoit les actions de saisie, de recherche et de sélection d’adresse.
+- L’hôte Android gère les permissions, le retour système, la carte, les liens des fiches
+  et le sélecteur d’itinéraire. Coil utilise OkHttp sur Android et Ktor sur iOS.
 
 ## Services réseau
 
@@ -111,7 +125,8 @@ sh gradlew :shared:linkDebugFrameworkIosArm64
 ```
 
 Le résultat se trouve dans `shared/build/bin/iosArm64/debugFramework/FlaneurShared.framework`.
-Il s’agit d’une bibliothèque statique. Elle ne contient ni écran ni application installable.
+Cette bibliothèque statique inclut les composants Compose. L’application installable
+reste à créer en intégrant un `ComposeUIViewController` dans une cible Xcode.
 
 ## Validation sur Mac
 

@@ -25,8 +25,8 @@ les imports conservent la source de chaque texte lors de la fusion de doublons.
 
 | Dossier | Responsabilité |
 |---|---|
-| [app](app/) | Application Android existante, interface Compose, MapLibre et localisation |
-| [shared](shared/) | Module Kotlin Multiplatform avec Room, géographie, recherche et services Ktor |
+| [app](app/) | Application Android, navigation système, permissions, MapLibre et localisation |
+| [shared](shared/) | Écrans Compose Multiplatform, Room, géographie, recherche et services Ktor |
 | [data](data/) et [tools](tools/) | Sources et fabrication du catalogue national |
 | [docs](docs/) | Architecture et rapports de vérification |
 
@@ -189,6 +189,7 @@ après vérification du rapport. La table `source_rows` aide à examiner les ano
 | `data/MonumentRepository.kt` | Projections carte/liste, FTS, bounding boxes, proximité |
 | `domain/Geo.kt` | Distance, découpage spatial, recherche normalisée |
 | `ui/DiscoveryViewModel.kt` | StateFlow, annulation, debounce et état des écrans |
+| [Interface partagée](shared/src/commonMain/kotlin/fr/pierresdefrance/ui/) | Thème, icônes, navigation, liste, fiches, tirage et aide |
 | `ui/MapScreen.kt` | Couches GPU, clustering, lifecycle et sources séparées |
 | `location/LocationProvider.kt` | Position ponctuelle, précision selon l’action, annulation |
 | [Services Ktor](shared/src/commonMain/kotlin/fr/pierresdefrance/data/) | Géocodage IGN, textes Wikipédia, droits et crédits des images Commons |

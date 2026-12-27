@@ -2,6 +2,8 @@ import java.security.MessageDigest
 
 plugins {
     kotlin("multiplatform")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
     id("com.android.library")
     id("com.google.devtools.ksp")
     id("androidx.room")
@@ -50,6 +52,11 @@ kotlin {
         implementation("io.ktor:ktor-client-okhttp:$ktor")
     }
     sourceSets.commonMain.dependencies {
+        implementation(compose.foundation)
+        implementation(compose.material3)
+        implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
+        implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+        implementation("io.coil-kt.coil3:coil-network-core:3.3.0")
         implementation("io.ktor:ktor-client-core:$ktor")
         implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
         implementation("com.mohamedrejeb.ksoup:ksoup-entities:0.5.0")
@@ -57,6 +64,7 @@ kotlin {
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     }
     sourceSets.iosMain.dependencies {
+        implementation("io.coil-kt.coil3:coil-network-ktor3:3.3.0")
         implementation("io.ktor:ktor-client-darwin:$ktor")
         implementation("androidx.sqlite:sqlite-bundled:2.6.2")
     }
@@ -81,6 +89,7 @@ kotlin {
 android {
     namespace = "fr.pierresdefrance.shared"
     compileSdk = 36
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
