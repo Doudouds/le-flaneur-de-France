@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-internal class DiscoveryCatalogue(private val assets: AssetManager, private val dao: MonumentDao) {
+internal class DiscoveryCatalogue(private val assets: AssetManager, private val dao: MonumentDao) : DiscoveryDraws {
     private val selection by lazy {
         val json = assets.open("discovery_selection.json").bufferedReader().use { JSONObject(it.readText()) }
         val array = json.getJSONArray("regions")
@@ -21,12 +21,12 @@ internal class DiscoveryCatalogue(private val assets: AssetManager, private val 
         Selection(regions, json.getJSONObject("descriptions"))
     }
 
-    suspend fun regions(): List<DiscoveryRegion> = withContext(Dispatchers.IO) {
+    override suspend fun regions(): List<DiscoveryRegion> = withContext(Dispatchers.IO) {
         val french = Collator.getInstance(Locale.FRENCH)
         selection.regions.keys.sortedWith { first, second -> french.compare(first.name, second.name) }
     }
 
-    suspend fun draw(regionCode: String?, previous: String?): MonumentDetail? = withContext(Dispatchers.IO) {
+    override suspend fun draw(regionCode: String?, previous: String?): MonumentDetail? = withContext(Dispatchers.IO) {
         for (reference in drawCandidates(selection.regions, regionCode, previous)) {
             val monument = dao.detailByReference(reference) ?: continue
             val description = selection.descriptions.optJSONObject(reference) ?: return@withContext monument

@@ -7,15 +7,15 @@ import kotlinx.coroutines.withContext
 import kotlin.math.floor
 import kotlin.time.TimeSource
 
-class MonumentRepository(database: MonumentDatabase) {
+class MonumentRepository(database: MonumentDatabase) : MonumentSource {
     private val dao = database.monuments()
     private val clock = TimeSource.Monotonic.markNow()
     private var mapCache: MapResult? = null
     private var nearbyCache: Nearby? = null
 
-    suspend fun detail(id: Long) = dao.detail(id)
-    suspend fun mapChoices(id: Long) = dao.mapChoices(id)
-    suspend fun total() = dao.total()
+    override suspend fun detail(id: Long) = dao.detail(id)
+    override suspend fun mapChoices(id: Long) = dao.mapChoices(id)
+    override suspend fun total() = dao.total()
 
     private fun query(sql: String, args: List<Any>) = RoomRawQuery(sql) { statement ->
         args.forEachIndexed { index, value ->
@@ -39,7 +39,7 @@ class MonumentRepository(database: MonumentDatabase) {
             parts.flatMap { listOf(it.south, it.north, it.west, it.east) })
     }
 
-    suspend fun map(bounds: Bounds, zoom: Double): MapResult = withContext(Dispatchers.Default) {
+    override suspend fun map(bounds: Bounds, zoom: Double): MapResult = withContext(Dispatchers.Default) {
         val level = (floor(zoom).toInt() + 3).coerceIn(3, 18)
         mapCache?.takeIf { it.level == level && it.bounds.contains(bounds) }?.let { return@withContext it }
         val padded = bounds.padded()
@@ -60,7 +60,7 @@ class MonumentRepository(database: MonumentDatabase) {
         MapResult(padded, level, aggregate, points).also { mapCache = it }
     }
 
-    suspend fun search(text: String, offset: Int = 0): List<MonumentRow> {
+    override suspend fun search(text: String, offset: Int): List<MonumentRow> {
         val page = Search.catalogue(text, offset)
         return dao.rows(query(page.sql, page.arguments))
     }
@@ -74,7 +74,7 @@ class MonumentRepository(database: MonumentDatabase) {
         return filter
     }
 
-    suspend fun nearby(origin: Position, force: Boolean = false): Nearby = withContext(Dispatchers.Default) {
+    override suspend fun nearby(origin: Position, force: Boolean): Nearby = withContext(Dispatchers.Default) {
         nearbyCache?.takeIf {
             !force && Geo.reuseNearby(it.origin, origin, clock.elapsedNow().inWholeMilliseconds - it.computedAt)
         }?.let { return@withContext it }

@@ -20,6 +20,28 @@ se trouve dans [shared/schemas](../shared/schemas/).
 | Wikipédia | Sélection de l’article, introduction, attribution et repli hors ligne | Cache local des textes |
 | Commons | Recherche par référence, vérification des droits, miniature Coil et crédit | Cache local des métadonnées et moteur réseau |
 
+## Logique de présentation
+
+[DiscoveryPresenter](../shared/src/commonMain/kotlin/fr/pierresdefrance/ui/DiscoveryPresenter.kt)
+expose un `StateFlow<DiscoveryState>` en lecture seule. Il pilote le chargement,
+les recherches et leur pagination, les changements de zone, les sélections,
+les fiches, les tirages et la recherche autour d’une adresse ou de la position GPS.
+La fermeture d’une fiche annule les tâches qui chargent sa photo et son texte.
+
+Conserver une instance par session d’exploration, y compris lors des changements
+d’onglet. Appeler ses méthodes sur le fil principal. L’hôte fournit les dépendances suivantes.
+
+- Un `CoroutineScope` lié au cycle de vie, à annuler avant de fermer les services et la base.
+- Un `MonumentSource` fourni par `MonumentRepository` et un `DiscoveryDraws` pour la sélection régionale.
+- La recherche d’adresses et les fonctions de résolution des photos et des textes de `HeritageServices`.
+- Deux fonctions suspendues pour obtenir une position et retrouver le code de sa région.
+
+Android utilise `viewModelScope`, son horloge monotone et le catalogue de tirage dans les assets.
+Les permissions et les actions système restent dans l’application. Sur iOS, il reste
+à brancher ces fonctions et la sélection régionale à l’hôte de l’interface.
+Les [tests communs](../shared/src/commonTest/kotlin/fr/pierresdefrance/ui/DiscoveryPresenterTest.kt)
+utilisent une horloge virtuelle pour vérifier les délais et l’annulation sans GPS ni réseau.
+
 ## Interface Compose Multiplatform
 
 Les [composants communs](../shared/src/commonMain/kotlin/fr/pierresdefrance/ui/)

@@ -188,7 +188,8 @@ après vérification du rapport. La table `source_rows` aide à examiner les ano
 | `data/MonumentDatabase.kt` | Room, fiche détaillée chargée par identifiant |
 | `data/MonumentRepository.kt` | Projections carte/liste, FTS, bounding boxes, proximité |
 | `domain/Geo.kt` | Distance, découpage spatial, recherche normalisée |
-| `ui/DiscoveryViewModel.kt` | StateFlow, annulation, debounce et état des écrans |
+| [DiscoveryPresenter](shared/src/commonMain/kotlin/fr/pierresdefrance/ui/DiscoveryPresenter.kt) | État partagé des écrans, gestion des recherches, sélections, tirages et annulations |
+| [DiscoveryViewModel](app/src/main/java/fr/pierresdefrance/ui/DiscoveryViewModel.kt) | Cycle de vie Android et branchement du catalogue, du réseau et de la localisation |
 | [Interface partagée](shared/src/commonMain/kotlin/fr/pierresdefrance/ui/) | Thème, icônes, navigation, liste, fiches, tirage et aide |
 | `ui/MapScreen.kt` | Couches GPU, clustering, lifecycle et sources séparées |
 | `location/LocationProvider.kt` | Position ponctuelle, précision selon l’action, annulation |
