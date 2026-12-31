@@ -37,8 +37,7 @@ d’onglet. Appeler ses méthodes sur le fil principal. L’hôte fournit les d�
 - Deux fonctions suspendues pour obtenir une position et retrouver le code de sa région.
 
 Android utilise `viewModelScope`, son horloge monotone et le catalogue de tirage dans les assets.
-Les permissions et les actions système restent dans l’application. Sur iOS, il reste
-à brancher ces fonctions et la sélection régionale à l’hôte de l’interface.
+Les permissions et les actions système restent dans l’application. Sur iPhone, la sélection régionale utilise le JSON embarqué. La carte intégrée et le GPS restent à intégrer.
 Les [tests communs](../shared/src/commonTest/kotlin/fr/pierresdefrance/ui/DiscoveryPresenterTest.kt)
 utilisent une horloge virtuelle pour vérifier les délais et l’annulation sans GPS ni réseau.
 
@@ -85,9 +84,9 @@ embarquer le fichier correspondant.
 
 - Android conserve `createFromAsset`, le pilote système et le nettoyage des anciennes
   révisions après ouverture. Le nom sur disque reste compatible avec la version 0.3.3.
-- Sur iOS, ajouter le fichier `monuments.db` aux **Copy Bundle Resources** de la
-  cible Xcode. Appeler `openIosCatalogue()` une fois par session et conserver la base
-  pour construire `MonumentRepository`. Fermer cette base à la fin de son utilisation.
+- Sur iOS, la phase **Copy Bundle Resources** référence directement
+  `monuments.db` et `discovery_selection.json` dans les assets Android. Le contrôleur
+  Compose appelle `openIosCatalogue()` et ferme la base à la fin de la session.
   Une copie temporaire est renommée dans le cache de l’application. Le catalogue est
   reproductible si iOS purge le cache. L’ouverture vérifie le comptage et la recherche
   FTS4 avant de retirer les anciennes révisions.
@@ -112,47 +111,45 @@ les chiffres des compteurs MapLibre dans le test de la carte nationale.
 
 ## Compiler sur Mac
 
-Installer Xcode avec le simulateur iOS, ouvrir Xcode une première fois et installer
-un JDK 17 ou 21. Le projet conserve les versions Android existantes.
-Le [tableau de compatibilité Kotlin](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
-associe Kotlin 2.2.20 à Xcode 16.4 et indique AGP 8.11.1 comme maximum testé.
-Le projet utilise déjà AGP 8.12.2. Pour Xcode 26.0, évaluer Kotlin 2.3.0
-avec les tests Android avant de changer de version.
+Le projet [Flaneur.xcodeproj](../iosApp/Flaneur.xcodeproj/) cible les iPhone sous
+iOS 16 ou plus récent. La cible SwiftUI présente le contrôleur Compose du module
+`FlaneurShared`. La phase de compilation Xcode lance Gradle avant Swift selon
+[l’intégration directe de Kotlin](https://kotlinlang.org/docs/multiplatform/multiplatform-direct-integration.html).
+Les scripts utilisent le wrapper fourni. Le projet n’exige pas CocoaPods.
 
-Configurer le SDK Android 36 et installer Git LFS. Depuis la racine du dépôt,
-récupérer la base requise par la configuration Gradle de `:app`.
+Installer Git LFS, un JDK 17 ou 21 et Xcode avec un simulateur iPhone.
+Ouvrir Xcode une première fois pour terminer son installation. Le module partagé
+comporte aussi une cible Android. Prévoir le SDK Android 36 dans
+`~/Library/Android/sdk` ou définir `ANDROID_HOME`.
+Le [tableau Kotlin](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html)
+associe Kotlin 2.2.20 à Xcode 16.4. Vérifier la compatibilité avec la version de
+macOS présente sur le Mac avant de choisir Xcode. La compilation native reste à confirmer.
+
+Dans un clone à jour, depuis la racine du dépôt, lancer dans Terminal :
 
 ```sh
 git lfs pull --include="app/src/main/assets/monuments.db"
-xcodebuild -version
-uname -m
+sh iosApp/check-mac.sh
+open iosApp/Flaneur.xcodeproj
 ```
 
-Sur Apple Silicon (`arm64`), utiliser un terminal natif.
+Le script sélectionne les tests Kotlin du simulateur Apple Silicon ou Intel,
+compile la cible Debug sans signature puis compare les deux fichiers embarqués
+à ceux du dépôt. Sur Apple Silicon, utiliser Terminal sans Rosetta.
+Dans Xcode, sélectionner le schéma **Flaneur**, un simulateur iPhone installé,
+puis **Run** (⌘R). Pour un iPhone physique, choisir une équipe de signature et
+adapter l’identifiant provisoire `fr.pierresdefrance.flaneur` si nécessaire.
 
-```sh
-sh gradlew :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
-```
+## Validation sur iPhone
 
-Sur Intel (`x86_64`), utiliser le simulateur x64.
+1. Au premier lancement hors ligne, rechercher `PA00088801` et ouvrir la tour Eiffel.
+   Contrôler les scores, les sources et la fermeture de la fiche.
+2. Dans **Découvrir**, sélectionner Mayotte, toucher **Flâner**, puis changer
+   d’onglet et revenir. La fiche doit rester sélectionnée.
+3. Vérifier les liens externes et l’ouverture de Plans avec **Voir sur la carte**
+   puis **Itinéraire**. Vérifier les photos et les crédits avec le réseau rétabli.
+4. Redémarrer hors ligne. Vérifier aussi le remplacement lors d’un changement
+   de révision du catalogue.
 
-```sh
-sh gradlew :shared:iosX64Test :shared:linkDebugFrameworkIosX64
-```
-
-Pour un iPhone physique, compiler le framework ARM64.
-
-```sh
-sh gradlew :shared:linkDebugFrameworkIosArm64
-```
-
-Le résultat se trouve dans `shared/build/bin/iosArm64/debugFramework/FlaneurShared.framework`.
-Cette bibliothèque statique inclut les composants Compose. L’application installable
-reste à créer en intégrant un `ComposeUIViewController` dans une cible Xcode.
-
-## Validation sur Mac
-
-Après la compilation native, créer la cible Xcode et ajouter le catalogue.
-Contrôler le premier démarrage puis la réouverture hors ligne, la recherche
-`PA00088801`, la fiche de la tour Eiffel et les résultats de proximité.
-Vérifier également le remplacement du catalogue lors d’un changement de révision.
+Ce premier parcours ne demande pas la localisation. La carte MapLibre et le
+tirage autour de la position actuelle restent propres à Android à ce stade.

@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import fr.pierresdefrance.domain.Bounds
 import fr.pierresdefrance.domain.Position
+import fr.pierresdefrance.ui.appleMapsLink
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.*
@@ -19,6 +20,15 @@ class CatalogueTest {
             try {
                 val repo = MonumentRepository(db)
                 assertEquals(46760, repo.total())
+                val selection = File(System.getProperty("catalogue")).resolveSibling("discovery_selection.json")
+                val draws = BundledDraws(selection.readText(), db.monuments())
+                assertEquals(18, draws.regions().size)
+                for (region in draws.regions()) {
+                    val chosen = assertNotNull(draws.draw(region.code, null))
+                    assertTrue(chosen.description.isNotBlank())
+                    assertTrue(chosen.descriptionSource.isNotBlank())
+                }
+                assertNull(draws.draw("unknown", null))
                 val row = repo.search("PA00088801").single()
                 val detail = assertNotNull(repo.detail(row.id))
                 assertEquals("PA00088801", detail.reference)
@@ -33,6 +43,9 @@ class CatalogueTest {
                 val city = repo.map(Bounds(48.85, 2.28, 48.86, 2.30), 16.0)
                 assertFalse(city.aggregated)
                 assertEquals(1, city.items.single { it.id == row.id }.count)
+                val point = Position(48.858, 2.294)
+                assertEquals("https://maps.apple.com/?ll=48.858,2.294", appleMapsLink(point))
+                assertEquals("https://maps.apple.com/?daddr=48.858,2.294", appleMapsLink(point, route = true))
                 val nearby = repo.nearby(assertNotNull(detail.positionOrNull()))
                 assertTrue(nearby.rows.any { it.id == row.id && it.distance == 0.0 })
                 assertTrue(repo.nearby(Position(0.0, 0.0)).rows.isEmpty())

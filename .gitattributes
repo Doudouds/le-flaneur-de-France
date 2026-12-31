@@ -2,3 +2,6 @@
 *.apk filter=lfs diff=lfs merge=lfs -text
 # Preserve the exact bytes used by the catalogue's snapshot SHA-256.
 data/coordinate_overrides.json -text whitespace=cr-at-eol
+
+iosApp/*.sh text eol=lf
+gradlew text eol=lf

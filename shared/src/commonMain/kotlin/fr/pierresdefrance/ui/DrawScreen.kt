@@ -26,6 +26,7 @@ fun DrawScreen(
     onDraw: () -> Unit,
     onOpenLink: (String) -> Unit,
     onDirections: (MonumentDetail) -> Unit,
+    allowCurrentRegion: Boolean = true,
     onMap: (Position) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -43,8 +44,11 @@ fun DrawScreen(
                         }
                         DropdownMenu(expanded=menuOpen,onDismissRequest={menuOpen=false},
                             modifier=Modifier.heightIn(max=360.dp)) {
-                            val scopes = listOf(DrawScope.France, DrawScope.CurrentRegion) +
-                                state.regions.map { DrawScope.Region(it) }
+                            val scopes = buildList<DrawScope> {
+                                add(DrawScope.France)
+                                if (allowCurrentRegion) add(DrawScope.CurrentRegion)
+                                state.regions.forEach { add(DrawScope.Region(it)) }
+                            }
                             scopes.forEach { scope ->
                                 DropdownMenuItem(text={Text(scope.label())},onClick={
                                     menuOpen=false

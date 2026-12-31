@@ -26,12 +26,16 @@ les imports conservent la source de chaque texte lors de la fusion de doublons.
 | Dossier | Responsabilité |
 |---|---|
 | [app](app/) | Application Android, navigation système, permissions, MapLibre et localisation |
+| [iosApp](iosApp/) | Projet Xcode, accueil SwiftUI et intégration du catalogue iPhone |
 | [shared](shared/) | Écrans Compose Multiplatform, Room, géographie, recherche et services Ktor |
 | [data](data/) et [tools](tools/) | Sources et fabrication du catalogue national |
 | [docs](docs/) | Architecture et rapports de vérification |
 
 Le [guide multiplateforme](docs/MULTIPLATFORM.md) décrit les cibles, les tests
-et la compilation du framework sur Mac. L’application iPhone reste à créer.
+et la [première compilation sur Mac](docs/MULTIPLATFORM.md#compiler-sur-mac).
+La première version iPhone propose la liste, la recherche, les fiches et les tirages
+par région. Elle utilise Plans pour les itinéraires et les positions. Sa compilation
+native reste à valider sur Mac.
 
 ## Démarrer
 

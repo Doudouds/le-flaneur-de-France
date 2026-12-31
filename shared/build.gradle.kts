@@ -109,5 +109,6 @@ dependencies {
 
 tasks.named<Test>("jvmTest") {
     inputs.file(catalogue)
+    inputs.file(catalogue.resolveSibling("discovery_selection.json"))
     systemProperty("catalogue", catalogue.absolutePath)
 }
